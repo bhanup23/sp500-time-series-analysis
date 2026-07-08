@@ -1,0 +1,218 @@
+========================================================
+STEP 0: LOAD DATA AND DEFINE THE WORKING SAMPLE
+========================================================
+Full series length: 17055 trading days
+Working sample: most recent 3000 trading days (in percent log-return units)
+
+Summary statistics of the working sample:
+     Min.   1st Qu.    Median      Mean   3rd Qu.      Max. 
+-22.80063  -0.48790   0.05817   0.04464   0.57971   8.70888 
+Std. deviation: 1.0774   Skewness: -3.329   Excess kurtosis: 71.414 
+null device 
+          1 
+null device 
+          1 
+
+
+========================================================
+STEP 1: PRELIMINARY STATIONARITY CHECK
+========================================================
+
+	Augmented Dickey-Fuller Test
+
+data:  r
+Dickey-Fuller = -14.457, Lag order = 14, p-value = 0.01
+alternative hypothesis: stationary
+
+The ADF test rejects the unit-root null: the return series is stationary,
+as expected for financial returns, so ARIMA can be applied directly to
+levels of the return series (no differencing required).
+
+
+========================================================
+STEP 2: ARIMA -- MODELLING THE CONDITIONAL MEAN
+========================================================
+null device 
+          1 
+Selected model (auto.arima, AIC-based search):
+Series: r 
+ARIMA(5,0,0) with non-zero mean 
+
+Coefficients:
+         ar1      ar2      ar3      ar4     ar5    mean
+      0.0583  -0.0447  -0.0221  -0.0467  0.0549  0.0447
+s.e.  0.0182   0.0182   0.0183   0.0182  0.0182  0.0196
+
+sigma^2 = 1.15:  log likelihood = -4463.68
+AIC=8941.37   AICc=8941.4   BIC=8983.41
+
+Ljung-Box test on ARIMA residuals (H0: no remaining autocorrelation):
+
+	Box-Ljung test
+
+data:  residuals(arima_fit)
+X-squared = 15.404, df = 14, p-value = 0.3511
+
+A p-value above 0.05 indicates the ARIMA mean equation has adequately
+captured the linear serial correlation in returns.
+
+
+========================================================
+STEP 3: TESTING FOR ARCH EFFECTS IN THE ARIMA RESIDUALS
+========================================================
+Engle's LM test for ARCH effects (H0: no ARCH, i.e. constant variance)
+  Test statistic (n*R^2, ~ chi-square, df = 12 ): 116.079 
+  p-value: < 2.2e-16 
+
+A significant ArchTest (p < 0.05) indicates the residual variance is
+NOT constant over time -- i.e. volatility clustering is present, which
+motivates fitting a GARCH model for the conditional variance.
+null device 
+          1 
+
+
+========================================================
+STEP 4: GARCH(1,1) -- MODELLING THE CONDITIONAL VARIANCE
+========================================================
+Fitting an ARMA( 5 , 0 )-GARCH(1,1) model with a Student-t
+conditional distribution (fat tails are typical of daily returns).
+
+
+Title:
+ GARCH Modelling 
+
+Call:
+ garchFit(formula = garch_formula, data = r, cond.dist = "std", 
+    trace = FALSE) 
+
+Mean and Variance Equation:
+ data ~ arma(5, 0) + garch(1, 1)
+<environment: 0x55c070340928>
+ [data = r]
+
+Conditional Distribution:
+ std 
+
+Coefficient(s):
+         mu          ar1          ar2          ar3          ar4          ar5  
+ 0.05772996   0.05027008  -0.01903238  -0.03234051  -0.03430016  -0.00037029  
+      omega       alpha1        beta1        shape  
+ 0.02476942   0.03883124   0.93327575   6.01892563  
+
+Std. Errors:
+ based on Hessian 
+
+Error Analysis:
+         Estimate  Std. Error  t value Pr(>|t|)    
+mu      0.0577300   0.0154504    3.736 0.000187 ***
+ar1     0.0502701   0.0178030    2.824 0.004747 ** 
+ar2    -0.0190324   0.0177272   -1.074 0.282990    
+ar3    -0.0323405   0.0178962   -1.807 0.070744 .  
+ar4    -0.0343002   0.0179225   -1.914 0.055646 .  
+ar5    -0.0003703   0.0180098   -0.021 0.983596    
+omega   0.0247694   0.0063594    3.895 9.82e-05 ***
+alpha1  0.0388312   0.0074743    5.195 2.04e-07 ***
+beta1   0.9332758   0.0116500   80.109  < 2e-16 ***
+shape   6.0189256   0.6390297    9.419  < 2e-16 ***
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+Log Likelihood:
+ -3957.088    normalized:  -1.319029 
+
+Description:
+ Wed Jul  8 22:33:35 2026 by user:  
+
+
+Standardised Residuals Tests:
+                                   Statistic    p-Value
+ Jarque-Bera Test   R    Chi^2  23146.827143 0.00000000
+ Shapiro-Wilk Test  R    W          0.947422 0.00000000
+ Ljung-Box Test     R    Q(10)      8.786550 0.55247365
+ Ljung-Box Test     R    Q(15)     10.395241 0.79416947
+ Ljung-Box Test     R    Q(20)     13.931747 0.83393958
+ Ljung-Box Test     R^2  Q(10)     16.926173 0.07601364
+ Ljung-Box Test     R^2  Q(15)     17.036089 0.31671157
+ Ljung-Box Test     R^2  Q(20)     19.134610 0.51309234
+ LM Arch Test       R    TR^2      16.682313 0.16194341
+
+Information Criterion Statistics:
+     AIC      BIC      SIC     HQIC 
+2.644725 2.664746 2.644703 2.651927 
+
+
+Volatility persistence (alpha1 + beta1): 0.9721 
+Values close to 1 indicate highly persistent volatility shocks -- once
+volatility rises, it stays elevated for an extended period before
+reverting to its long-run average.
+null device 
+          1 
+
+
+========================================================
+STEP 5: STRUCTURAL BREAK TESTING
+========================================================
+We test whether the mean return-generating process is stable over the
+sample using the Quandt-Andrews sup-F test (Fstats) and locate any break
+point(s) endogenously via the Bai-Perron procedure (breakpoints).
+
+---- Quandt-Andrews supF test for a single unknown break in the mean ----
+
+	supF test
+
+data:  fs
+sup.F = 1.719, p-value = 0.8554
+
+null device 
+          1 
+
+---- Bai-Perron breakpoint estimation (BIC-optimal number of breaks) ----
+
+	 Optimal (m+1)-segment partition: 
+
+Call:
+breakpoints.formula(formula = r ~ 1, h = 0.15, data = r_df)
+
+Breakpoints at observation number:
+                               
+m = 1   711                    
+m = 2   711           1984     
+m = 3   711      1509 1984     
+m = 4   711      1509 1984 2452
+m = 5   601 1059 1509 1984 2452
+
+Corresponding to breakdates:
+                                                                         
+m = 1   0.237                                                            
+m = 2   0.237                         0.661333333333333                  
+m = 3   0.237                   0.503 0.661333333333333                  
+m = 4   0.237                   0.503 0.661333333333333 0.817333333333333
+m = 5   0.200333333333333 0.353 0.503 0.661333333333333 0.817333333333333
+
+Fit:
+                                 
+m   0    1    2    3    4    5   
+RSS 3481 3479 3476 3475 3474 3474
+BIC 8976 8990 9003 9018 9034 9050
+
+Optimal (BIC-minimising) breakpoint(s) at trading-day index:
+[1] NA
+null device 
+          1 
+
+Mean / volatility by regime (segments defined by the estimated break(s)):
+[1] NA
+
+Interpretation: a rejection of the null of parameter stability (supF
+test) combined with a BIC-preferred model with at least one break
+indicates that the average return level and/or variance shifted at an
+identifiable point within the sample -- i.e. the return-generating
+process is not stable over the whole window, which has implications for
+using the full sample to forecast future risk with a single fixed model.
+
+
+========================================================
+ALL ANALYSES COMPLETE. Tables and figures written to:
+ - /home/claude/assignment2/output 
+ - /home/claude/assignment2/figures 
+========================================================

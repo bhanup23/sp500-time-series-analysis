@@ -1,0 +1,3 @@
+Test,Statistic,p_value,Conclusion
+Quandt-Andrews supF (break in mean),1.719,0.8554,No significant break
+Bai-Perron BIC (m=0 vs m=1..5),BIC(0)=8976 is minimum,NA,No break selected by BIC
